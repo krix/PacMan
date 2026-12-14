@@ -8,6 +8,7 @@ var player: CharacterBody2D
 var color: Color
 
 func _ready():
+	add_to_group("ghost")
 	player = get_tree().root.get_child(0).get_node("Player")
 
 	var collision_shape = CollisionShape2D.new()

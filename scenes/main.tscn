@@ -1,10 +1,11 @@
-[gd_scene load_steps=5 format=3 uid="uid://c3l5b8la3r89u"]
+[gd_scene load_steps=6 format=3 uid="uid://c3l5b8la3r89u"]
 
 [ext_resource type="Script" path="res://scripts/game.gd"]
 [ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/player.svg"]
 [ext_resource type="TileSet" uid="uid://b8qt4nwkpx68m" path="res://assets/tileset.tres"]
 [ext_resource type="Script" path="res://scripts/level.gd"]
 [ext_resource type="Script" path="res://scripts/ghost.gd"]
+[ext_resource type="Script" path="res://scripts/hud.gd"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("res://scripts/game.gd")
@@ -42,3 +43,6 @@ script = ExtResource("res://scripts/ghost.gd")
 [node name="Ghost3" type="CharacterBody2D" parent="Ghosts"]
 position = Vector2(400, 350)
 script = ExtResource("res://scripts/ghost.gd")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("res://scripts/hud.gd")
