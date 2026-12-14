@@ -11,7 +11,6 @@ func _ready():
 
 	var sprite = Sprite2D.new()
 	sprite.texture = preload("res://assets/power_up.svg")
-	sprite.centered = true
 	add_child(sprite)
 
 	var animation_tween = create_tween()
@@ -23,5 +22,5 @@ func _ready():
 
 func _on_area_entered(area):
 	if area.is_in_group("player_collision"):
-		get_tree().root.get_child(0).activate_power_up(power_up_type, duration)
+		get_tree().current_scene.activate_power_up(power_up_type, duration)
 		queue_free()
