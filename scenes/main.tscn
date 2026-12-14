@@ -1,13 +1,15 @@
-[gd_scene load_steps=2 format=3 uid="uid://c3l5b8la3r89u"]
+[gd_scene load_steps=3 format=3 uid="uid://c3l5b8la3r89u"]
 
 [ext_resource type="Script" path="res://scripts/game.gd"]
+[ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/player.svg"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("res://scripts/game.gd")
+metadata/_edit_lock_ = true
 
 [node name="Player" type="CharacterBody2D" parent="."]
-position = Vector2(500, 400)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+position = Vector2(512, 384)
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
+texture = ExtResource("res://assets/player.svg")
+centered = true

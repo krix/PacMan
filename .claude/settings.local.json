@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Start-Process \"C:\\\\Program Files\\\\Godot\\\\Godot.exe\" -ArgumentList \"E:\\\\Projects\\\\PacMan\")",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}
