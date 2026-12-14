@@ -1,21 +1,21 @@
 [gd_scene load_steps=7 format=3 uid="uid://c3l5b8la3r89u"]
 
-[ext_resource type="Script" path="res://scripts/game.gd"]
-[ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/player.svg"]
-[ext_resource type="TileSet" uid="uid://b8qt4nwkpx68m" path="res://assets/tileset.tres"]
-[ext_resource type="Script" path="res://scripts/level.gd"]
-[ext_resource type="Script" path="res://scripts/ghost.gd"]
-[ext_resource type="Script" path="res://scripts/hud.gd"]
+[ext_resource type="Script" path="res://scripts/game.gd" id="uid://1"]
+[ext_resource type="Texture2D" path="res://assets/player.svg" id="uid://2"]
+[ext_resource type="TileSet" path="res://assets/tileset.tres" id="uid://3"]
+[ext_resource type="Script" path="res://scripts/level.gd" id="uid://4"]
+[ext_resource type="Script" path="res://scripts/ghost.gd" id="uid://5"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="uid://6"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 radius = 16.0
 
 [node name="Main" type="Node2D"]
-script = ExtResource("res://scripts/game.gd")
+script = ExtResource("uid://1")
 
 [node name="Level" type="TileMap" parent="."]
-tile_set = ExtResource("res://assets/tileset.tres")
-script = ExtResource("res://scripts/level.gd")
+tile_set = ExtResource("uid://3")
+script = ExtResource("uid://4")
 
 [node name="Pellets" type="Node" parent="."]
 
@@ -25,27 +25,27 @@ script = ExtResource("res://scripts/level.gd")
 position = Vector2(96, 96)
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
-texture = ExtResource("res://assets/player.svg")
+texture = ExtResource("uid://2")
 centered = true
 
 [node name="PlayerCollision" type="Area2D" parent="Player"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player/PlayerCollision"]
-shape = SubResource("CircleShape2D_player")
+shape = SubResource("CircleShape2D_1")
 
 [node name="Ghosts" type="Node" parent="."]
 
 [node name="Ghost1" type="CharacterBody2D" parent="Ghosts"]
 position = Vector2(416, 224)
-script = ExtResource("res://scripts/ghost.gd")
+script = ExtResource("uid://5")
 
 [node name="Ghost2" type="CharacterBody2D" parent="Ghosts"]
 position = Vector2(500, 300)
-script = ExtResource("res://scripts/ghost.gd")
+script = ExtResource("uid://5")
 
 [node name="Ghost3" type="CharacterBody2D" parent="Ghosts"]
 position = Vector2(400, 350)
-script = ExtResource("res://scripts/ghost.gd")
+script = ExtResource("uid://5")
 
 [node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("res://scripts/hud.gd")
+script = ExtResource("uid://6")
