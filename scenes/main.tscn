@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3 uid="uid://c3l5b8la3r89u"]
+
+[ext_resource type="Script" path="res://scripts/game.gd"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("res://scripts/game.gd")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(500, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+
+[node name="Sprite2D" type="Sprite2D" parent="Player"]

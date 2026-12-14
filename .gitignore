@@ -1,0 +1,14 @@
+# Godot-specific ignores
+.godot/
+export.json
+*.translation
+
+# System
+.DS_Store
+Thumbs.db
+*.swp
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
