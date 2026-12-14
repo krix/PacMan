@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://c3l5b8la3r89u"]
+[gd_scene load_steps=7 format=3 uid="uid://c3l5b8la3r89u"]
 
 [ext_resource type="Script" path="res://scripts/game.gd"]
 [ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/player.svg"]
@@ -7,9 +7,11 @@
 [ext_resource type="Script" path="res://scripts/ghost.gd"]
 [ext_resource type="Script" path="res://scripts/hud.gd"]
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+radius = 16.0
+
 [node name="Main" type="Node2D"]
 script = ExtResource("res://scripts/game.gd")
-metadata/_edit_lock_ = true
 
 [node name="Level" type="TileMap" parent="."]
 tile_set = ExtResource("res://assets/tileset.tres")
@@ -29,8 +31,7 @@ centered = true
 [node name="PlayerCollision" type="Area2D" parent="Player"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player/PlayerCollision"]
-shape = CircleShape2D.new()
-shape.radius = 16
+shape = SubResource("CircleShape2D_player")
 
 [node name="Ghosts" type="Node" parent="."]
 
