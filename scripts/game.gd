@@ -1,15 +1,10 @@
 extends Node2D
 
 var player: CharacterBody2D
+var score = 0
 
 func _ready():
 	player = $Player
-
-	var collision_shape = CollisionShape2D.new()
-	collision_shape.shape = CircleShape2D.new()
-	collision_shape.shape.radius = 16
-	player.add_child(collision_shape)
-
 	print("PacMan Game Started!")
 
 func _process(delta):
@@ -27,3 +22,7 @@ func _process(delta):
 
 	player.velocity = velocity
 	player.move_and_slide()
+
+func add_score(points: int):
+	score += points
+	print("Score: ", score)
