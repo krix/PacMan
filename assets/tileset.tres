@@ -1,0 +1,18 @@
+[gd_resource type="TileSet" load_steps=2 format=3 uid="uid://b8qt4nwkpx68m"]
+
+[ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/tileset.svg"]
+
+[resource]
+tile_size = Vector2i(32, 32)
+physics_layer_0/physics_material = SubResource("PhysicsMaterial_2bxyz")
+sources/0 = SubResource("TileSetAtlasSource_a8qwc")
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_2bxyz"]
+friction = 1.0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a8qwc"]
+texture = ExtResource("res://assets/tileset.svg")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygons_count = 1
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(0, 0, 32, 0, 32, 32, 0, 32)

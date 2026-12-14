@@ -1,14 +1,20 @@
-[gd_scene load_steps=3 format=3 uid="uid://c3l5b8la3r89u"]
+[gd_scene load_steps=4 format=3 uid="uid://c3l5b8la3r89u"]
 
 [ext_resource type="Script" path="res://scripts/game.gd"]
 [ext_resource type="Texture2D" uid="uid://dnyb4uyqrr96j" path="res://assets/player.svg"]
+[ext_resource type="TileSet" uid="uid://b8qt4nwkpx68m" path="res://assets/tileset.tres"]
+[ext_resource type="Script" path="res://scripts/level.gd"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("res://scripts/game.gd")
 metadata/_edit_lock_ = true
 
+[node name="Level" type="TileMap" parent="."]
+tile_set = ExtResource("res://assets/tileset.tres")
+script = ExtResource("res://scripts/level.gd")
+
 [node name="Player" type="CharacterBody2D" parent="."]
-position = Vector2(512, 384)
+position = Vector2(96, 96)
 
 [node name="Sprite2D" type="Sprite2D" parent="Player"]
 texture = ExtResource("res://assets/player.svg")
