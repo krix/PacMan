@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://c6m2rkq0pwr1a"]
-
-[ext_resource type="Script" uid="uid://kbeo3am453xg" path="res://scripts/power_up.gd" id="1_script"]
-
-[node name="PowerUp" type="Area2D"]
-script = ExtResource("1_script")

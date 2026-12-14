@@ -1,130 +1,253 @@
 extends Node2D
+## Game flow: rounds, scoring, ghost modes, power pellets, lives and levels.
 
-signal score_changed(new_score: int)
-signal lives_changed(new_lives: int)
-signal game_over
-signal game_won
-signal power_up_activated(type: String)
+enum State { READY, PLAYING, DYING, LEVEL_CLEAR, GAME_OVER }
 
-const PLAYER_SPEED := 150.0
-const PLAYER_START := Vector2(80, 80)
-const RESPAWN_GRACE_TIME := 2.0
+const Maze = preload("res://scripts/maze.gd")
+const T := Maze.T
+const START_READY_TIME := 2.4
+const READY_TIME := 1.6
+const LEVEL_CLEAR_TIME := 2.4
+const CAUGHT_FREEZE_TIME := 0.8
+const GHOST_EATEN_FREEZE_TIME := 0.6
+const EXTRA_LIFE_SCORE := 10000
+const PLAYER_SPEED := 160.0
+const GHOST_SPEED := 150.0
+const GHOST_HOMES := [Maze.HOUSE_EXIT, Vector2(14 * T, 13.5 * T), Vector2(12 * T, 13.5 * T), Vector2(16 * T, 13.5 * T)]
+const RELEASE_DELAYS := [0.0, 1.0, 4.0, 8.0]
+# Alternating scatter / chase durations; after the last entry ghosts chase forever.
+const MODE_SCHEDULE := [7.0, 20.0, 7.0, 20.0, 5.0, 20.0, 5.0]
+const SAVE_PATH := "user://highscore.cfg"
 
-var player: CharacterBody2D
-var player_sprite: Sprite2D
-var score = 0
-var lives = 3
-var game_over_flag = false
-var is_invincible = false
-var invincible_timer = 0.0
-var respawn_timer = 0.0
+@onready var maze: Node2D = $Maze
+@onready var player: Node2D = $Maze/Player
+@onready var ghosts: Array = $Maze/Ghosts.get_children()
+@onready var hud: CanvasLayer = $HUD
+@onready var sfx: Node = $Sfx
+
+var state := State.READY
+var state_timer := 0.0
+var score := 0
+var high_score := 0
+var lives := 3
+var level := 1
+var paused := false
+var extra_life_given := false
+var fright_timer := 0.0
+var ghost_combo := 0
+var freeze_timer := 0.0
+var mode_index := 0
+var mode_timer := 0.0
 
 func _ready():
-	player = $Player
-	player_sprite = $Player/Sprite2D
-	print("PacMan Game Started!")
+	player.maze = maze
+	for g in ghosts:
+		g.maze = maze
+		g.player = player
+		g.leader = ghosts[0]
+	_load_high_score()
+	new_game()
 
-func _physics_process(delta):
-	if game_over_flag:
+func new_game():
+	score = 0
+	lives = 3
+	level = 1
+	extra_life_given = false
+	hud.hide_overlay()
+	start_level()
+	state_timer = START_READY_TIME
+	sfx.play("start")
+
+func start_level():
+	maze.reset_pellets()
+	maze.flashing = false
+	reset_round()
+
+func reset_round():
+	var speed_scale := minf(1.0 + (level - 1) * 0.05, 1.25)
+	player.reset(Maze.PLAYER_START)
+	player.speed = PLAYER_SPEED * speed_scale
+	for i in ghosts.size():
+		var g = ghosts[i]
+		g.reset(GHOST_HOMES[i], RELEASE_DELAYS[i] * maxf(0.4, 1.0 - (level - 1) * 0.15))
+		g.speed = GHOST_SPEED * speed_scale
+	fright_timer = 0.0
+	ghost_combo = 0
+	freeze_timer = 0.0
+	mode_index = 0
+	mode_timer = MODE_SCHEDULE[0]
+	paused = false
+	maze.blinking = false
+	state = State.READY
+	state_timer = READY_TIME
+	hud.show_ready(true)
+
+func spare_lives() -> int:
+	return 0 if state == State.GAME_OVER else lives - 1
+
+func _process(delta):
+	match state:
+		State.READY:
+			state_timer -= delta
+			if state_timer <= 0.0:
+				state = State.PLAYING
+				maze.blinking = true
+				hud.show_ready(false)
+		State.PLAYING:
+			if not paused:
+				_update_playing(delta)
+		State.DYING:
+			_update_dying(delta)
+		State.LEVEL_CLEAR:
+			state_timer -= delta
+			if state_timer <= 0.0:
+				level += 1
+				start_level()
+
+func _update_playing(delta: float):
+	if freeze_timer > 0.0:
+		freeze_timer -= delta
+		if freeze_timer <= 0.0:
+			player.visible = true
+			for g in ghosts:
+				g.visible = true
 		return
 
-	update_timers(delta)
+	_update_mode(delta)
+	_update_fright(delta)
+	player.tick(delta)
+	_eat_pellet()
+	if state != State.PLAYING:
+		return
+	for g in ghosts:
+		g.tick(delta)
+	_check_collisions()
 
-	var input = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	player.velocity = input * PLAYER_SPEED
-	player.move_and_slide()
+func _update_mode(delta: float):
+	if fright_timer > 0.0 or mode_index >= MODE_SCHEDULE.size():
+		return
+	mode_timer -= delta
+	if mode_timer <= 0.0:
+		mode_index += 1
+		var chase := mode_index % 2 == 1
+		for g in ghosts:
+			g.chase_mode = chase
+			g.reverse()
+		if mode_index < MODE_SCHEDULE.size():
+			mode_timer = MODE_SCHEDULE[mode_index]
 
-	if not is_invincible and respawn_timer <= 0:
-		check_ghost_collision()
+func _update_fright(delta: float):
+	if fright_timer <= 0.0:
+		return
+	fright_timer -= delta
+	var flash := fright_timer < 2.0 and fmod(fright_timer, 0.4) < 0.2
+	for g in ghosts:
+		g.flash = flash and g.frightened
+	if fright_timer <= 0.0:
+		for g in ghosts:
+			g.frightened = false
+			g.flash = false
 
-	if is_invincible or respawn_timer > 0:
-		flash_player()
+func _eat_pellet():
+	var kind: int = maze.eat(maze.world_to_cell(player.position))
+	if kind == 0:
+		return
+	if kind == 1:
+		add_score(10)
+		sfx.chomp()
+	else:
+		add_score(50)
+		sfx.play("power")
+		fright_timer = maxf(1.5, 7.0 - level)
+		ghost_combo = 0
+		for g in ghosts:
+			g.frighten()
+	if maze.pellets_left() == 0:
+		state = State.LEVEL_CLEAR
+		state_timer = LEVEL_CLEAR_TIME
+		maze.flashing = true
+		maze.blinking = false
+		for g in ghosts:
+			g.visible = false
+		sfx.play("level_clear")
+
+func _check_collisions():
+	for g in ghosts:
+		if not g.is_active() or player.position.distance_to(g.position) > T * 0.6:
+			continue
+		if g.frightened:
+			ghost_combo += 1
+			var points := 200 * (1 << (ghost_combo - 1))
+			add_score(points)
+			hud.show_popup(str(points), g.position + maze.position)
+			g.eat()
+			g.visible = false
+			player.visible = false
+			freeze_timer = GHOST_EATEN_FREEZE_TIME
+			sfx.play("eat_ghost")
+		else:
+			state = State.DYING
+			state_timer = CAUGHT_FREEZE_TIME
+			fright_timer = 0.0
+			maze.blinking = false
+		return
+
+func _update_dying(delta: float):
+	if state_timer > 0.0:
+		state_timer -= delta
+		return
+	if not player.dying:
+		for g in ghosts:
+			g.visible = false
+		player.start_death()
+		sfx.play("death")
+	elif player.tick_death(delta):
+		lives -= 1
+		if lives > 0:
+			reset_round()
+		else:
+			_game_over()
+
+func _game_over():
+	state = State.GAME_OVER
+	player.visible = false
+	hud.show_ready(false)
+	hud.show_overlay("GAME OVER", "Score %d\nEnter or R: new game" % score, Color("#ff4040"))
+	_save_high_score()
 
 func add_score(points: int):
 	score += points
-	score_changed.emit(score)
+	if score > high_score:
+		high_score = score
+	if not extra_life_given and score >= EXTRA_LIFE_SCORE:
+		extra_life_given = true
+		lives += 1
+		sfx.play("extra_life")
 
-func pellet_collected():
-	add_score(10)
-	var remaining = $Pellets.get_children().filter(func(p): return not p.is_queued_for_deletion())
-	if remaining.is_empty():
-		win_game()
+func _unhandled_input(event):
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match event.keycode:
+		KEY_F11:
+			var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		KEY_P, KEY_ESCAPE:
+			if state == State.PLAYING:
+				paused = not paused
+				if paused:
+					hud.show_overlay("PAUSED", "P or Esc: continue", Color.WHITE)
+				else:
+					hud.hide_overlay()
+		KEY_R, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if state == State.GAME_OVER:
+				new_game()
 
-func win_game():
-	game_over_flag = true
-	player_sprite.modulate = Color.WHITE
-	game_won.emit()
+func _load_high_score():
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		high_score = cfg.get_value("score", "high", 0)
 
-func check_ghost_collision():
-	for ghost in get_tree().get_nodes_in_group("ghost"):
-		if player.global_position.distance_to(ghost.global_position) < 25:
-			lose_life()
-			return
-
-func lose_life():
-	lives -= 1
-	lives_changed.emit(lives)
-	create_death_effect()
-
-	if lives <= 0:
-		game_over_flag = true
-		game_over.emit()
-	else:
-		reset_player_position()
-		respawn_timer = RESPAWN_GRACE_TIME
-
-func reset_player_position():
-	player.global_position = PLAYER_START
-	player.velocity = Vector2.ZERO
-
-func activate_power_up(type: String, duration: float):
-	if type == "invincible":
-		is_invincible = true
-		invincible_timer = duration
-		power_up_activated.emit(type)
-		add_score(50)
-		create_power_up_effect()
-
-func update_timers(delta):
-	if is_invincible:
-		invincible_timer -= delta
-		if invincible_timer <= 0:
-			is_invincible = false
-	if respawn_timer > 0:
-		respawn_timer -= delta
-	if not is_invincible and respawn_timer <= 0:
-		player_sprite.modulate = Color.WHITE
-
-func flash_player():
-	var t = Time.get_ticks_msec() / 1000.0
-	var flash_value = abs(sin(t * 10.0))
-	player_sprite.modulate = Color(1, 1, 1, 0.5 + flash_value * 0.5)
-
-func spawn_burst(texture: Texture2D, count: int, scale: float, start_radius: float, end_radius: float, duration: float, random_spread := false):
-	var effect = Node2D.new()
-	effect.position = player.global_position
-	add_child(effect)
-
-	var tween = create_tween().set_parallel(true)
-	for i in range(count):
-		var particle = Sprite2D.new()
-		particle.texture = texture
-		particle.scale = Vector2(scale, scale)
-		var target: Vector2
-		if random_spread:
-			particle.position = Vector2(randf_range(-start_radius, start_radius), randf_range(-start_radius, start_radius))
-			target = Vector2(randf_range(-end_radius, end_radius), randf_range(-end_radius, end_radius))
-		else:
-			var dir = Vector2.from_angle(TAU / count * i)
-			particle.position = dir * start_radius
-			target = dir * end_radius
-		effect.add_child(particle)
-		tween.tween_property(particle, "position", target, duration)
-		tween.tween_property(particle, "modulate:a", 0.0, duration)
-	tween.chain().tween_callback(effect.queue_free)
-
-func create_death_effect():
-	spawn_burst(preload("res://assets/player.svg"), 8, 0.5, 10, 40, 0.5, true)
-
-func create_power_up_effect():
-	spawn_burst(preload("res://assets/power_up.svg"), 16, 0.3, 10, 50, 0.6)
+func _save_high_score():
+	var cfg := ConfigFile.new()
+	cfg.set_value("score", "high", high_score)
+	cfg.save(SAVE_PATH)

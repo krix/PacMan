@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://dpu2a3u7x5q8p"]
-
-[ext_resource type="Script" uid="uid://dqv32hejsoiqk" path="res://scripts/pellet.gd" id="1_script"]
-
-[node name="Pellet" type="Area2D"]
-script = ExtResource("1_script")

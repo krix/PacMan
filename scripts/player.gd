@@ -1,0 +1,105 @@
+extends "res://scripts/grid_actor.gd"
+## The player: buffered turns, chomping mouth and death animation.
+
+const RADIUS := 13.0
+const BODY_COLOR := Color("#FFD700")
+const OUTLINE_COLOR := Color("#FFA500")
+const SHRINK_TIME := 1.0
+const DEATH_TIME := 1.5
+
+var want_dir := Vector2.LEFT
+var facing := Vector2.LEFT
+var speed := 160.0
+var dying := false
+
+var _chomp := 0.0
+var _death_t := 0.0
+
+func reset(start: Vector2):
+	position = start
+	dir = Vector2.LEFT
+	want_dir = Vector2.LEFT
+	facing = Vector2.LEFT
+	_chomp = 0.6
+	dying = false
+	_death_t = 0.0
+	visible = true
+	queue_redraw()
+
+func _unhandled_input(event):
+	var d := _dir_from_event(event)
+	if d != Vector2.ZERO:
+		want_dir = d
+
+func _dir_from_event(event: InputEvent) -> Vector2:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_W: return Vector2.UP
+			KEY_A: return Vector2.LEFT
+			KEY_S: return Vector2.DOWN
+			KEY_D: return Vector2.RIGHT
+	if event.is_action_pressed("ui_up"): return Vector2.UP
+	if event.is_action_pressed("ui_left"): return Vector2.LEFT
+	if event.is_action_pressed("ui_down"): return Vector2.DOWN
+	if event.is_action_pressed("ui_right"): return Vector2.RIGHT
+	return Vector2.ZERO
+
+func tick(delta: float):
+	if dir != Vector2.ZERO and want_dir == -dir:
+		dir = want_dir
+	var before := position
+	move_along_grid(speed * delta)
+	if dir != Vector2.ZERO:
+		facing = dir
+	if position != before:
+		_chomp += delta * 18.0
+	queue_redraw()
+
+func _choose_dir(cell: Vector2i) -> Vector2:
+	if want_dir != Vector2.ZERO and maze.is_path(cell + Vector2i(want_dir)):
+		return want_dir
+	if dir != Vector2.ZERO and maze.is_path(cell + Vector2i(dir)):
+		return dir
+	return Vector2.ZERO
+
+func start_death():
+	dying = true
+	_death_t = 0.0
+	queue_redraw()
+
+## Advances the death animation, returns true when it is finished.
+func tick_death(delta: float) -> bool:
+	_death_t += delta
+	queue_redraw()
+	return _death_t >= DEATH_TIME
+
+func _draw():
+	if dying:
+		if _death_t < SHRINK_TIME:
+			_draw_body(lerpf(0.3, PI * 0.95, _death_t / SHRINK_TIME), Vector2.UP, false)
+		else:
+			var k := (_death_t - SHRINK_TIME) / (DEATH_TIME - SHRINK_TIME)
+			for i in 10:
+				var v := Vector2.from_angle(TAU * i / 10.0)
+				draw_line(v * (4.0 + k * 12.0), v * (9.0 + k * 14.0), Color(BODY_COLOR, 1.0 - k), 2.0, true)
+		return
+	_draw_body(absf(sin(_chomp)) * 0.8 + 0.05, facing, true)
+
+func _draw_body(half_angle: float, face: Vector2, with_eye: bool):
+	var base := face.angle()
+	var pts := PackedVector2Array([Vector2.ZERO])
+	var steps := 28
+	for i in steps + 1:
+		var a := base + half_angle + (TAU - 2.0 * half_angle) * i / steps
+		pts.append(Vector2.from_angle(a) * RADIUS)
+	draw_colored_polygon(pts, BODY_COLOR)
+	var outline := pts.duplicate()
+	outline.append(pts[0])
+	draw_polyline(outline, OUTLINE_COLOR, 2.0, true)
+	if with_eye:
+		var eye := Vector2(RADIUS * 0.15, -RADIUS * 0.5)
+		if face == Vector2.LEFT:
+			eye.x = -eye.x
+		else:
+			eye = eye.rotated(base)
+		draw_circle(eye, 2.2, Color.BLACK, true, -1.0, true)
