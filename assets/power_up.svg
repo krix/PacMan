@@ -1,0 +1,15 @@
+<svg height="16" width="16" xmlns="http://www.w3.org/2000/svg">
+  <!-- Glow effect -->
+  <circle cx="8" cy="8" r="8" fill="#FF00FF" opacity="0.3"/>
+  <circle cx="8" cy="8" r="6" fill="#FF00FF" opacity="0.5"/>
+
+  <!-- Main cherry -->
+  <circle cx="6" cy="8" r="4" fill="#FF0000" stroke="#CC0000" stroke-width="1"/>
+  <circle cx="10" cy="8" r="4" fill="#FF0000" stroke="#CC0000" stroke-width="1"/>
+
+  <!-- Stem -->
+  <line x1="8" y1="4" x2="8" y2="2" stroke="#00AA00" stroke-width="1"/>
+
+  <!-- Highlight -->
+  <circle cx="7" cy="7" r="1.5" fill="#FFAAAA" opacity="0.8"/>
+</svg>

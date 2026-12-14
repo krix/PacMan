@@ -17,6 +17,8 @@ script = ExtResource("res://scripts/level.gd")
 
 [node name="Pellets" type="Node" parent="."]
 
+[node name="PowerUps" type="Node" parent="."]
+
 [node name="Player" type="CharacterBody2D" parent="."]
 position = Vector2(96, 96)
 
