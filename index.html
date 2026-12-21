@@ -94,6 +94,9 @@ body {
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <link rel="manifest" href="index.manifest.json">
 <script>
+// Rendering at 3x costs over twice the pixels of 2x for no visible gain.
+const nativePixelRatio = window.devicePixelRatio || 1;
+Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(nativePixelRatio, 2) });
 // The service worker only caches index.html, so the bare folder URL would fail offline.
 if (location.pathname.endsWith('/')) location.replace('index.html' + location.search + location.hash);
 </script>
@@ -115,7 +118,7 @@ if (location.pathname.endsWith('/')) location.replace('index.html' + location.se
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":75580,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":79960,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
