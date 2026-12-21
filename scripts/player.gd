@@ -16,6 +16,7 @@ var dying := false
 var _chomp := 0.0
 var _death_t := 0.0
 var _swipe_origin := Vector2.ZERO
+var _swipe_finger := -1
 
 func reset(start: Vector2):
 	position = start
@@ -34,10 +35,14 @@ func _unhandled_input(event):
 		want_dir = d
 
 func _dir_from_event(event: InputEvent) -> Vector2:
-	if event is InputEventScreenTouch and event.index == 0:
-		_swipe_origin = event.position
+	# Follow the most recent finger. Its index can be any number: iOS Safari
+	# does not count fingers from 0.
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_swipe_finger = event.index
+			_swipe_origin = event.position
 		return Vector2.ZERO
-	if event is InputEventScreenDrag and event.index == 0:
+	if event is InputEventScreenDrag and event.index == _swipe_finger:
 		return _dir_from_swipe(event.position)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:

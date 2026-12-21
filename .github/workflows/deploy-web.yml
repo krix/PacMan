@@ -60,6 +60,15 @@ jobs:
             test -s "build/web/$f"
           done
 
+      - name: Improve the app icons
+        run: |
+          # Godot derives the iOS icon by coarse downscaling; use the clean rendering.
+          cp pwa/icon-180.png build/web/index.apple-touch-icon.png
+          # Without this Android shrinks the icon onto a white disc; Godot has no option for it.
+          manifest=build/web/index.manifest.json
+          jq '.icons += [.icons[] | select(.sizes == "512x512") | .purpose = "maskable"]' "$manifest" > manifest.tmp
+          mv manifest.tmp "$manifest"
+
       - name: Publish to gh-pages
         run: |
           git config user.name "github-actions[bot]"
