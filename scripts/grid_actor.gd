@@ -4,9 +4,13 @@ extends Node2D
 ## where to go next.
 
 const Maze = preload("res://scripts/maze.gd")
+const Shapes = preload("res://scripts/shapes.gd")
 
 var maze: Node2D
 var dir := Vector2.ZERO
+
+func _init():
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func move_along_grid(dist: float) -> void:
 	var guard := 0

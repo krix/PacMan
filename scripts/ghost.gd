@@ -33,6 +33,26 @@ var _bob := 0.0
 var _trail: Array[Vector2] = []
 var _trail_timer := 0.0
 
+# Shared by all ghosts, one entry per position of the wavy hem.
+static var _fill_meshes: Array[ArrayMesh] = []
+static var _glow_meshes: Array[ArrayMesh] = []
+static var _rim_meshes: Array[ArrayMesh] = []
+static var _mouth_mesh: ArrayMesh
+
+func _ready():
+	if not _fill_meshes.is_empty():
+		return
+	for wave in 2:
+		var outline: Array[PackedVector2Array] = [_body_points(wave)]
+		_fill_meshes.append(Shapes.fill_mesh(outline[0]))
+		_glow_meshes.append(Shapes.stroke_mesh(outline, 4.0, true))
+		_rim_meshes.append(Shapes.stroke_mesh(outline, 1.5, true))
+	var mouth := PackedVector2Array()
+	for i in 7:
+		mouth.append(Vector2(-7.0 + i * 14.0 / 6.0, 5.0 + (1.5 if i % 2 == 0 else -1.5)))
+	var mouths: Array[PackedVector2Array] = [mouth]
+	_mouth_mesh = Shapes.stroke_mesh(mouths, 1.5)
+
 func reset(start: Vector2, delay: float):
 	home = start
 	position = start
@@ -173,12 +193,12 @@ func _draw():
 		body = FRIGHT_FLASH_COLOR if flash else FRIGHT_COLOR
 
 	var pulse := 0.8 + 0.2 * sin(_anim * 5.0 + ghost_index)
-	var pts := _body_points()
+	var wave := 0 if fmod(_anim, 0.3) < 0.15 else 1
 
 	# Soft halo around the ghost.
 	for i in GLOW_STEPS:
 		var k := 1.0 - float(i) / GLOW_STEPS
-		draw_circle(Vector2(0, 1), RADIUS + 3.0 + i * 3.0, Color(body, 0.10 * k * pulse), true, -1.0, true)
+		Shapes.draw_disc(self, Vector2(0, 1), RADIUS + 3.0 + i * 3.0, Color(body, 0.10 * k * pulse))
 
 	# Fading afterimages along the recent path.
 	for i in _trail.size():
@@ -186,35 +206,29 @@ func _draw():
 		var offset := _trail[i] - position + Vector2(0, 2)
 		if offset.length() < 4.0:
 			continue
-		draw_circle(offset, 5.0 + 6.0 * k, Color(body, 0.08 * k), true, -1.0, true)
-		draw_circle(offset, 2.0 + 3.0 * k, Color(body.lightened(0.4), 0.12 * k), true, -1.0, true)
+		Shapes.draw_disc(self, offset, 5.0 + 6.0 * k, Color(body, 0.08 * k))
+		Shapes.draw_disc(self, offset, 2.0 + 3.0 * k, Color(body.lightened(0.4), 0.12 * k))
 
 	# Translucent body with a brighter core and a glowing rim.
-	draw_colored_polygon(pts, Color(body, 0.55))
+	draw_mesh(_fill_meshes[wave], null, Transform2D.IDENTITY, Color(body, 0.55))
 	for i in 4:
-		draw_circle(Vector2(0, -2), 9.0 - i * 2.0, Color(body.lightened(0.5), 0.12 * pulse), true, -1.0, true)
-	var rim := pts.duplicate()
-	rim.append(pts[0])
-	draw_polyline(rim, Color(body.lightened(0.5), 0.6), 4.0, true)
-	draw_polyline(rim, body.lightened(0.35), 1.5, true)
+		Shapes.draw_disc(self, Vector2(0, -2), 9.0 - i * 2.0, Color(body.lightened(0.5), 0.12 * pulse))
+	draw_mesh(_glow_meshes[wave], null, Transform2D.IDENTITY, Color(body.lightened(0.5), 0.6))
+	draw_mesh(_rim_meshes[wave], null, Transform2D.IDENTITY, body.lightened(0.35))
 
 	if frightened:
 		var face := Color("#ff6060") if flash else Color("#ffd0a0")
-		draw_circle(Vector2(-4, -3), 1.8, face)
-		draw_circle(Vector2(4, -3), 1.8, face)
-		var mouth := PackedVector2Array()
-		for i in 7:
-			mouth.append(Vector2(-7.0 + i * 14.0 / 6.0, 5.0 + (1.5 if i % 2 == 0 else -1.5)))
-		draw_polyline(mouth, face, 1.5, true)
+		Shapes.draw_disc(self, Vector2(-4, -3), 1.8, face)
+		Shapes.draw_disc(self, Vector2(4, -3), 1.8, face)
+		draw_mesh(_mouth_mesh, null, Transform2D.IDENTITY, face)
 	else:
 		_draw_eyes()
 
-func _body_points() -> PackedVector2Array:
+static func _body_points(wave: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 13:
 		var a := PI + PI * i / 12.0
 		pts.append(Vector2(cos(a), sin(a)) * RADIUS + Vector2(0, -1))
-	var wave := 0 if fmod(_anim, 0.3) < 0.15 else 1
 	var n := 8
 	for i in n + 1:
 		var x := RADIUS - 2.0 * RADIUS * i / n
@@ -238,5 +252,5 @@ func _draw_eyes():
 	var look := dir if dir != Vector2.ZERO else Vector2.LEFT
 	for side in [-1.0, 1.0]:
 		var c := Vector2(side * 5.0, -3.0) + look * 1.5
-		draw_circle(c, 4.0, Color.WHITE, true, -1.0, true)
-		draw_circle(c + look * 2.0, 2.0, Color("#1a3cff"), true, -1.0, true)
+		Shapes.draw_disc(self, c, 4.0, Color.WHITE)
+		Shapes.draw_disc(self, c + look * 2.0, 2.0, Color("#1a3cff"))

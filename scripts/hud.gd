@@ -15,6 +15,7 @@ var overlay: PanelContainer
 var overlay_title: Label
 var overlay_hint: Label
 var lives_icons: Control
+var _shown_lives := -1
 
 func _ready():
 	game = get_parent()
@@ -77,7 +78,9 @@ func _process(_delta):
 	score_label.text = str(game.score)
 	high_label.text = str(game.high_score)
 	level_label.text = "LEVEL %d" % game.level
-	lives_icons.queue_redraw()
+	if game.spare_lives() != _shown_lives:
+		_shown_lives = game.spare_lives()
+		lives_icons.queue_redraw()
 
 func show_ready(visible_now: bool):
 	ready_label.text = "READY!" if visible_now else ""

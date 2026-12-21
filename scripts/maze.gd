@@ -1,6 +1,8 @@
 extends Node2D
 ## Maze layout, wall rendering and pellets.
 
+const Shapes = preload("res://scripts/shapes.gd")
+
 const T := 24
 const COLS := 28
 const ROWS := 31
@@ -62,20 +64,37 @@ var blinking := false
 var _flash_on := false
 var _blink_on := true
 var _blink_timer := 0.0
-var _lines: Array = []  # [from, to]
-var _arcs: Array = []   # [center, radius, start_angle, end_angle]
+var _wall_lines: Array[PackedVector2Array] = []
+var _walls := Node2D.new()
 
 func _init():
 	for half: String in LEFT_HALF:
 		rows.append(half + half.reverse())
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_build_wall_geometry()
+
+## The walls never change shape, so they are two static meshes (glow and line)
+## that only get recolored.
+func _ready():
+	for style in [[7.0, 0.18], [2.5, 1.0]]:
+		var wall := MeshInstance2D.new()
+		wall.mesh = Shapes.stroke_mesh(_wall_lines, style[0])
+		wall.self_modulate.a = style[1]
+		_walls.add_child(wall)
+	_walls.modulate = WALL_COLOR
+	add_child(_walls)
+	move_child(_walls, 0)
 
 func _process(delta):
 	_blink_timer += delta
-	if _blink_timer >= 0.2:
-		_blink_timer = 0.0
-		_blink_on = not _blink_on or not blinking
-		_flash_on = not _flash_on
+	if _blink_timer < 0.2:
+		return
+	_blink_timer = 0.0
+	_flash_on = not _flash_on
+	_walls.modulate = WALL_FLASH_COLOR if flashing and _flash_on else WALL_COLOR
+	var blink_on := not _blink_on or not blinking
+	if blink_on != _blink_on:
+		_blink_on = blink_on
 		queue_redraw()
 
 # --- Grid queries -----------------------------------------------------------
@@ -170,23 +189,17 @@ func _build_wall_geometry():
 						if na.y != 0 and _is_solid(c + na + nb):
 							# Concave corner: a fillet centered on the corridor's corner.
 							_add_arc(corner, d, -nav, nbv)
-				_lines.append([ends[0], ends[1]])
+				_wall_lines.append(PackedVector2Array(ends))
 
 func _add_arc(center: Vector2, radius: float, from_dir: Vector2, to_dir: Vector2):
 	var start := from_dir.angle()
 	var end := start + wrapf(to_dir.angle() - start, -PI, PI)
-	_arcs.append([center, radius, start, end])
+	var points := PackedVector2Array()
+	for i in 8:
+		points.append(center + Vector2.from_angle(lerpf(start, end, i / 7.0)) * radius)
+	_wall_lines.append(points)
 
 func _draw():
-	var col := WALL_FLASH_COLOR if flashing and _flash_on else WALL_COLOR
-	for pass_index in 2:
-		var c := Color(col, 0.18) if pass_index == 0 else col
-		var w := 7.0 if pass_index == 0 else 2.5
-		for l in _lines:
-			draw_line(l[0], l[1], c, w, true)
-		for a in _arcs:
-			draw_arc(a[0], a[1], a[2], a[3], 8, c, w, true)
-
 	if not flashing:
 		var door_y := (DOOR_ROW + 0.5) * T
 		draw_line(Vector2(13 * T, door_y), Vector2(15 * T, door_y), DOOR_COLOR, 3.0)
@@ -196,4 +209,4 @@ func _draw():
 		if pellets[cell] == 1:
 			draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), PELLET_COLOR)
 		elif _blink_on:
-			draw_circle(p, 7.0, PELLET_COLOR, true, -1.0, true)
+			Shapes.draw_disc(self, p, 7.0, PELLET_COLOR)

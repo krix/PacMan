@@ -7,6 +7,7 @@ const OUTLINE_COLOR := Color("#FFA500")
 const SHRINK_TIME := 1.0
 const DEATH_TIME := 1.5
 const SWIPE_DISTANCE := 30.0
+const MOUTH_STEP := 0.04
 
 var want_dir := Vector2.LEFT
 var facing := Vector2.LEFT
@@ -17,6 +18,7 @@ var _chomp := 0.0
 var _death_t := 0.0
 var _swipe_origin := Vector2.ZERO
 var _swipe_finger := -1
+var _body_meshes := {}  # mouth step -> [fill, outline], facing right
 
 func reset(start: Vector2):
 	position = start
@@ -110,19 +112,25 @@ func _draw():
 
 func _draw_body(half_angle: float, face: Vector2, with_eye: bool):
 	var base := face.angle()
-	var pts := PackedVector2Array([Vector2.ZERO])
-	var steps := 28
-	for i in steps + 1:
-		var a := base + half_angle + (TAU - 2.0 * half_angle) * i / steps
-		pts.append(Vector2.from_angle(a) * RADIUS)
-	draw_colored_polygon(pts, BODY_COLOR)
-	var outline := pts.duplicate()
-	outline.append(pts[0])
-	draw_polyline(outline, OUTLINE_COLOR, 2.0, true)
+	var step := maxi(roundi(half_angle / MOUTH_STEP), 1)
+	if not _body_meshes.has(step):
+		_body_meshes[step] = _build_body(step * MOUTH_STEP)
+	var turn := Transform2D(base, Vector2.ZERO)
+	draw_mesh(_body_meshes[step][0], null, turn, BODY_COLOR)
+	draw_mesh(_body_meshes[step][1], null, turn, OUTLINE_COLOR)
 	if with_eye:
 		var eye := Vector2(RADIUS * 0.15, -RADIUS * 0.5)
 		if face == Vector2.LEFT:
 			eye.x = -eye.x
 		else:
 			eye = eye.rotated(base)
-		draw_circle(eye, 2.2, Color.BLACK, true, -1.0, true)
+		Shapes.draw_disc(self, eye, 2.2, Color.BLACK)
+
+func _build_body(half_angle: float) -> Array[ArrayMesh]:
+	var pts := PackedVector2Array([Vector2.ZERO])
+	var steps := 28
+	for i in steps + 1:
+		var a := half_angle + (TAU - 2.0 * half_angle) * i / steps
+		pts.append(Vector2.from_angle(a) * RADIUS)
+	var outline: Array[PackedVector2Array] = [pts]
+	return [Shapes.fill_mesh(pts), Shapes.stroke_mesh(outline, 2.0, true)]
