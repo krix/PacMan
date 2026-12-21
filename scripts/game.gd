@@ -212,7 +212,8 @@ func _game_over():
 	state = State.GAME_OVER
 	player.visible = false
 	hud.show_ready(false)
-	hud.show_overlay("GAME OVER", "Score %d\nEnter or R: new game" % score, Color("#ff4040"))
+	var hint := "Tap: new game" if DisplayServer.is_touchscreen_available() else "Enter or R: new game"
+	hud.show_overlay("GAME OVER", "Score %d\n%s" % [score, hint], Color("#ff4040"))
 	_save_high_score()
 
 func add_score(points: int):
@@ -225,6 +226,9 @@ func add_score(points: int):
 		sfx.play("extra_life")
 
 func _unhandled_input(event):
+	if event is InputEventScreenTouch and event.pressed and state == State.GAME_OVER:
+		new_game()
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:

@@ -6,6 +6,7 @@ const BODY_COLOR := Color("#FFD700")
 const OUTLINE_COLOR := Color("#FFA500")
 const SHRINK_TIME := 1.0
 const DEATH_TIME := 1.5
+const SWIPE_DISTANCE := 30.0
 
 var want_dir := Vector2.LEFT
 var facing := Vector2.LEFT
@@ -14,6 +15,7 @@ var dying := false
 
 var _chomp := 0.0
 var _death_t := 0.0
+var _swipe_origin := Vector2.ZERO
 
 func reset(start: Vector2):
 	position = start
@@ -32,6 +34,11 @@ func _unhandled_input(event):
 		want_dir = d
 
 func _dir_from_event(event: InputEvent) -> Vector2:
+	if event is InputEventScreenTouch and event.index == 0:
+		_swipe_origin = event.position
+		return Vector2.ZERO
+	if event is InputEventScreenDrag and event.index == 0:
+		return _dir_from_swipe(event.position)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_W: return Vector2.UP
@@ -43,6 +50,17 @@ func _dir_from_event(event: InputEvent) -> Vector2:
 	if event.is_action_pressed("ui_down"): return Vector2.DOWN
 	if event.is_action_pressed("ui_right"): return Vector2.RIGHT
 	return Vector2.ZERO
+
+## Restarts the swipe after each detected direction, so a finger can stay on
+## the screen and steer continuously.
+func _dir_from_swipe(pos: Vector2) -> Vector2:
+	var swipe := pos - _swipe_origin
+	if swipe.length() < SWIPE_DISTANCE:
+		return Vector2.ZERO
+	_swipe_origin = pos
+	if absf(swipe.x) > absf(swipe.y):
+		return Vector2(signf(swipe.x), 0)
+	return Vector2(0, signf(swipe.y))
 
 func tick(delta: float):
 	if dir != Vector2.ZERO and want_dir == -dir:

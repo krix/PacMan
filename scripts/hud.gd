@@ -54,6 +54,7 @@ func _label(text: String, pos: Vector2, size: int, color: Color, align := HORIZO
 
 func _build_overlay():
 	overlay = PanelContainer.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE  # let taps reach the game
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0.88)
 	style.border_color = Color(0.25, 0.55, 1.0)
@@ -64,6 +65,7 @@ func _build_overlay():
 	overlay.position = Vector2((WIDTH - 440) / 2.0, 2 * T + 13 * T)
 	overlay.custom_minimum_size = Vector2(440, 0)
 	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 10)
 	overlay.add_child(box)
 	overlay_title = _label("", Vector2.ZERO, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, box)

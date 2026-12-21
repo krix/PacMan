@@ -13,3 +13,6 @@ Thumbs.db
 .vscode/
 .idea/
 *.code-workspace
+
+# Web export output
+build/
