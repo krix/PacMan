@@ -1,0 +1,71 @@
+name: Deploy web build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web
+
+env:
+  # Keep in step with the editor version used for the project.
+  GODOT_VERSION: "4.8"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-web-nothreads
+
+      - name: Install Godot and the web export template
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          editor="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          curl -fsSL --retry 3 --remote-name-all "$base/$editor.zip" "$base/$templates" "$base/SHA512-SUMS.txt"
+          grep -F -e "$editor.zip" -e "$templates" SHA512-SUMS.txt | sha512sum --check --strict
+          mkdir -p ~/godot
+          unzip -q "$editor.zip"
+          mv "$editor" ~/godot/godot
+          target=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$target"
+          unzip -qj "$templates" templates/version.txt templates/web_nothreads_release.zip -d "$target"
+
+      - name: Export
+        run: |
+          mkdir -p build/web
+          touch build/.gdignore build/web/.nojekyll
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . --export-release Web build/web/index.html 2>&1 | tee export.log
+          # Godot can report script errors and still exit with 0.
+          if grep -E "SCRIPT ERROR|Parse Error" export.log; then exit 1; fi
+          for f in index.html index.js index.wasm index.pck index.service.worker.js index.manifest.json; do
+            test -s "build/web/$f"
+          done
+
+      - name: Publish to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages
+          export GIT_INDEX_FILE="$RUNNER_TEMP/pages.index"
+          git --work-tree=build/web add -f -A .
+          commit=$(git commit-tree "$(git write-tree)" -p FETCH_HEAD -m "Deploy web build of ${GITHUB_SHA::7}")
+          git push origin "$commit:refs/heads/gh-pages"
